@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisShield - Phishing Website Detection</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i data-lucide="shield-check" class="logo-icon"></i>
+                <span class="logo-text">Aegis<span class="logo-highlight">Shield</span></span>
+                <span class="logo-subtext">Phishing Detection Engine</span>
+            </div>
+            <nav class="nav-links">
+                <button class="nav-btn active" data-tab="analyzer">
+                    <i data-lucide="search" class="btn-icon"></i> URL Analyzer
+                </button>
+                <button class="nav-btn" data-tab="blacklist">
+                    <i data-lucide="list-x" class="btn-icon"></i> Blacklist Manager
+                </button>
+                <button class="nav-btn" data-tab="analytics">
+                    <i data-lucide="bar-chart-3" class="btn-icon"></i> Security Analytics
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- Notification Toast -->
+        <div id="toast" class="toast hidden">
+            <i data-lucide="info" id="toast-icon"></i>
+            <span id="toast-message">Notification message</span>
+        </div>
+
+        <!-- Fallback Engine Banner -->
+        <div id="engine-banner" class="banner hidden">
+            <div class="banner-content">
+                <i data-lucide="alert-triangle" class="banner-icon"></i>
+                <div>
+                    <strong>Heuristic Fallback Active:</strong> Machine Learning model (<code>phishing_model.joblib</code>) not found in project root. Running on rule-based analysis. Train the model using Colab and upload it to enable AI predictions.
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 1: URL ANALYZER -->
+        <section id="tab-analyzer" class="tab-pane active">
+            <div class="card search-card">
+                <h2>Scan Website URL</h2>
+                <p class="section-desc">Analyze any URL instantly using our advanced feature extractor to evaluate phishing risk and check blacklist registries.</p>
+                <form id="analyzer-form" class="search-form">
+                    <div class="input-wrapper">
+                        <i data-lucide="globe" class="input-icon"></i>
+                        <input type="text" id="url-input" placeholder="Enter website URL to scan (e.g., login.secure-banking.xyz/update)" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="scan-btn">
+                        <span id="scan-btn-text">Analyze URL</span>
+                        <div id="scan-loader" class="loader hidden"></div>
+                    </button>
+                </form>
+
+                <!-- NEW: Modern Security Diagnostics Checklist Panel -->
+                <div id="scan-terminal" class="diagnostic-panel hidden">
+                    <div class="panel-header">
+                        <i data-lucide="scan-eye" class="panel-header-icon"></i>
+                        <div>
+                            <h3>Active Security Scan in Progress</h3>
+                            <p class="panel-desc">Running active domain diagnostics and extracting structural URL features...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="diagnostic-steps">
+                        <!-- Step 1 -->
+                        <div class="diag-step" id="step-dns">
+                            <div class="diag-icon-wrapper step-pending" id="icon-dns">
+                                <i data-lucide="circle-dashed" class="diag-icon"></i>
+                            </div>
+                            <div class="diag-info">
+                                <span class="diag-title">DNS Resolution Check</span>
+                                <span class="diag-status-text" id="status-dns-text">Pending scan...</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2 -->
+                        <div class="diag-step" id="step-ssl">
+                            <div class="diag-icon-wrapper step-pending" id="icon-ssl">
+                                <i data-lucide="circle-dashed" class="diag-icon"></i>
+                            </div>
+                            <div class="diag-info">
+                                <span class="diag-title">SSL/TLS Security Audit</span>
+                                <span class="diag-status-text" id="status-ssl-text">Pending scan...</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3 -->
+                        <div class="diag-step" id="step-lexical">
+                            <div class="diag-icon-wrapper step-pending" id="icon-lexical">
+                                <i data-lucide="circle-dashed" class="diag-icon"></i>
+                            </div>
+                            <div class="diag-info">
+                                <span class="diag-title">Lexical Parameter Extraction</span>
+                                <span class="diag-status-text" id="status-lexical-text">Pending scan...</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4 -->
+                        <div class="diag-step" id="step-ml">
+                            <div class="diag-icon-wrapper step-pending" id="icon-ml">
+                                <i data-lucide="circle-dashed" class="diag-icon"></i>
+                            </div>
+                            <div class="diag-info">
+                                <span class="diag-title">AI/ML Classifier Analysis</span>
+                                <span class="diag-status-text" id="status-ml-text">Pending scan...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Result Container (Hidden by default) -->
+            <div id="analysis-result" class="result-grid hidden">
+                <!-- Left Column: Gauge & Risk Breakdown -->
+                <div class="card risk-summary-card">
+                    <div class="card-header">
+                        <h3>Risk Assessment</h3>
+                        <span id="analysis-method-badge" class="badge">Engine</span>
+                    </div>
+                    
+                    <div class="gauge-wrapper">
+                        <svg class="gauge-svg" viewBox="0 0 100 50">
+                            <!-- Gauge background path -->
+                            <path class="gauge-bg" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="8" stroke-linecap="round"/>
+                            <!-- Gauge value path -->
+                            <path id="gauge-fill" class="gauge-fill-safe" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="125.6"/>
+                        </svg>
+                        <div class="gauge-text">
+                            <span id="risk-score-value">0%</span>
+                            <span class="gauge-label">Risk Score</span>
+                        </div>
+                    </div>
+
+                    <div class="risk-level-indicator">
+                        <div id="risk-level-badge" class="level-badge level-safe">SAFE</div>
+                        <p id="risk-description" class="risk-desc">This URL exhibits standard behavior and poses low phishing threats.</p>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="scan-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Scanned URL:</span>
+                            <span id="scanned-url-text" class="detail-value text-truncate">http://example.com</span>
+                        </div>
+                        <div id="blacklist-reason-row" class="detail-row hidden">
+                            <span class="detail-label text-danger">Blacklist Reason:</span>
+                            <span id="blacklist-reason-text" class="detail-value text-danger">Blacklisted URL pattern matched</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Network Diagnostics Panel -->
+                    <div class="network-diagnostics-box">
+                        <h4 class="net-diag-title"><i data-lucide="activity" class="net-title-icon"></i> Active Network Status</h4>
+                        <div class="detail-row">
+                            <span class="detail-label">IP Address:</span>
+                            <span id="net-ip-address" class="detail-value">0.0.0.0</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">SSL Encryption:</span>
+                            <span id="net-ssl-status" class="detail-value">Inactive</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">SSL Cert Issuer:</span>
+                            <span id="net-ssl-issuer" class="detail-value text-truncate" style="max-width: 140px;">None</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">SSL Expiry Date:</span>
+                            <span id="net-ssl-expiry" class="detail-value">N/A</span>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button id="add-to-blacklist-quick" class="btn btn-secondary btn-full">
+                            <i data-lucide="slash" class="btn-icon"></i> Add to Blacklist
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Extracted Features -->
+                <div class="card features-card">
+                    <h3>URL Feature Breakdown</h3>
+                    <p class="card-desc">Here are the technical parameters extracted from the URL and their security impact classification.</p>
+                    
+                    <div class="table-wrapper">
+                        <table class="features-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature Name</th>
+                                    <th>Value</th>
+                                    <th>Indicator</th>
+                                    <th>Risk Impact</th>
+                                </tr>
+                            </thead>
+                            <tbody id="features-table-body">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: BLACKLIST MANAGER -->
+        <section id="tab-blacklist" class="tab-pane">
+            <div class="blacklist-grid">
+                <!-- Left Pane: Add to Blacklist Form -->
+                <div class="card add-blacklist-card">
+                    <h3>Add to Blacklist</h3>
+                    <p class="card-desc">Manually ban domains or specific URL patterns. Matches trigger an immediate 100% risk classification.</p>
+                    
+                    <form id="blacklist-form" class="vertical-form">
+                        <div class="form-group">
+                            <label for="blacklist-pattern">URL Pattern or Domain</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="globe" class="input-icon"></i>
+                                <input type="text" id="blacklist-pattern" placeholder="e.g., suspicious-login.net or paypal-update.com" required>
+                            </div>
+                            <span class="form-help">Matches domains containing this pattern. Avoid protocol prefixes (like http://) for domain-wide bans.</span>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="blacklist-reason">Reason for Blacklisting</label>
+                            <textarea id="blacklist-reason" placeholder="e.g., Spoofs chase login, phishing report, malicious redirect" required></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-full">
+                            <i data-lucide="plus" class="btn-icon"></i> Add Pattern
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right Pane: Blacklist Directory -->
+                <div class="card blacklist-list-card">
+                    <div class="card-header">
+                        <h3>Blacklist Directory</h3>
+                        <div class="search-wrapper">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="blacklist-search" placeholder="Search patterns...">
+                        </div>
+                    </div>
+                    
+                    <div class="table-wrapper">
+                        <table class="blacklist-table">
+                            <thead>
+                                <tr>
+                                    <th>Pattern</th>
+                                    <th>Reason</th>
+                                    <th>Date Added</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="blacklist-table-body">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                        <div id="blacklist-empty" class="empty-state hidden">
+                            <i data-lucide="shield-alert" class="empty-icon"></i>
+                            <p>No blacklisted patterns found.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: SECURITY ANALYTICS -->
+        <section id="tab-analytics" class="tab-pane">
+            <!-- Summary Stats Cards -->
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-icon-wrapper bg-blue">
+                        <i data-lucide="scan" class="stat-icon text-blue"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-total-scans">0</span>
+                        <span class="stat-label">Total URL Scans</span>
+                    </div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-icon-wrapper bg-green">
+                        <i data-lucide="shield" class="stat-icon text-green"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-safe-scans">0</span>
+                        <span class="stat-label">Safe Domains</span>
+                    </div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-icon-wrapper bg-orange">
+                        <i data-lucide="alert-triangle" class="stat-icon text-orange"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-suspicious-scans">0</span>
+                        <span class="stat-label">Suspicious Detections</span>
+                    </div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-icon-wrapper bg-red">
+                        <i data-lucide="skull" class="stat-icon text-red"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-phishing-scans">0</span>
+                        <span class="stat-label">Phishing URL Blocked</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="charts-grid">
+                <div class="card chart-card">
+                    <h3>Risk Level Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="risk-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card status-card">
+                    <h3>Engine Diagnostics</h3>
+                    <div class="engine-info-box">
+                        <div class="status-indicator">
+                            <span class="pulse-dot" id="engine-pulse"></span>
+                            <span id="engine-status-text">Checking system...</span>
+                        </div>
+                        <div class="engine-details-list">
+                            <div class="detail-row">
+                                <span class="detail-label">Model Loader:</span>
+                                <span id="diag-model-status" class="detail-value">Offline</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">MySQL DB Host:</span>
+                                <span id="diag-db-host" class="detail-value">localhost</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Active Blacklist:</span>
+                                <span id="diag-blacklist-count" class="detail-value">0 entries</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hot-Reload Drag-and-Drop Model Uploader Card -->
+                    <div class="upload-box">
+                        <h4 class="upload-box-title"><i data-lucide="upload-cloud" class="upload-icon-title"></i> Hot-Reload Model Uploader</h4>
+                        <p class="card-desc">Drag & drop your Colab-trained <code>phishing_model.joblib</code> directly here to reload the AI classifier.</p>
+                        <div id="drop-zone" class="drop-zone">
+                            <i data-lucide="file-up" class="drop-icon"></i>
+                            <p id="drop-zone-text">Drag & drop your <strong>.joblib model file</strong> here or click to browse</p>
+                            <input type="file" id="model-file-input" accept=".joblib" class="hidden">
+                        </div>
+                        <div id="upload-status" class="upload-status hidden">
+                            <div class="spinner"></div>
+                            <span id="upload-status-text">Processing upload...</span>
+                        </div>
+                    </div>
+
+                    <div class="colab-instructions">
+                        <h4><i data-lucide="book-open" class="colab-inst-icon"></i> Model Training Guide</h4>
+                        <ol>
+                            <li>Locate the files <code>model/train.py</code>, <code>model/extractor.py</code>, and <code>model/dataset.py</code>.</li>
+                            <li>Upload them to Google Colab.</li>
+                            <li>Execute training to generate <code>phishing_model.joblib</code>.</li>
+                            <li>Download the joblib file and drag-and-drop it into the uploader above.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Scan History Table -->
+            <div class="card history-card">
+                <h3>Recent Scanned History</h3>
+                <div class="table-wrapper">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>URL</th>
+                                <th>Risk Score</th>
+                                <th>Safety Level</th>
+                                <th>Scan Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Populated dynamically by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 AegisShield. Advanced AI Web Threat Protection Platform.</p>
+    </footer>
+
+    <!-- Custom JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>

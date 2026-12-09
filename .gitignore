@@ -1,0 +1,16 @@
+# Python
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & IDE
+.env
+.env.local
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
